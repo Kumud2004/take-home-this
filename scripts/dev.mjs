@@ -1,16 +1,23 @@
 import { spawn } from 'node:child_process';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const isWin = process.platform === 'win32';
-const npmCmd = isWin ? 'npm.cmd' : 'npm';
 
-function launch(name, args) {
-  const proc = spawn(npmCmd, args, {
-    cwd: rootDir,
+function resolveEntry(pkgRelPath, workspaceDir) {
+  const rootCandidate = path.join(rootDir, 'node_modules', pkgRelPath);
+  if (fs.existsSync(rootCandidate)) return rootCandidate;
+  return path.join(rootDir, workspaceDir, 'node_modules', pkgRelPath);
+}
+
+const tsxCli = resolveEntry(path.join('tsx', 'dist', 'cli.mjs'), 'server');
+const viteCli = resolveEntry(path.join('vite', 'bin', 'vite.js'), 'client');
+
+function launch(name, args, cwd) {
+  const proc = spawn(process.execPath, args, {
+    cwd,
     stdio: 'inherit',
-    shell: isWin,
   });
   proc.on('exit', (code) => {
     if (code !== null && code !== 0) {
@@ -20,8 +27,8 @@ function launch(name, args) {
   return proc;
 }
 
-const server = launch('server', ['--workspace=server', 'run', 'dev']);
-const client = launch('client', ['--workspace=client', 'run', 'dev']);
+const server = launch('server', [tsxCli, 'watch', 'src/index.ts'], path.join(rootDir, 'server'));
+const client = launch('client', [viteCli], path.join(rootDir, 'client'));
 
 function shutdown() {
   server.kill();

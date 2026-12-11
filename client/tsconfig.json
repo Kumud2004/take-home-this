@@ -15,7 +15,7 @@
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
-    "types": ["vite/client", "react", "react-dom"]
+    
   },
   "include": ["src"]
 }

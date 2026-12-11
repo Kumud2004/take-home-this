@@ -17,7 +17,10 @@ const viteCli = resolveEntry(path.join('vite', 'bin', 'vite.js'), 'client');
 function launch(name, args, cwd) {
   const proc = spawn(process.execPath, args, {
     cwd,
-    stdio: 'inherit',
+    stdio: ['ignore', 'inherit', 'inherit'],
+  });
+  proc.on('error', (err) => {
+    console.error(`[${name}] failed to start:`, err);
   });
   proc.on('exit', (code) => {
     if (code !== null && code !== 0) {

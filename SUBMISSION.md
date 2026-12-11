@@ -4,7 +4,7 @@ Fill this in and commit it. This is the first file we open.
 
 ## Links
 
-- **GitHub repository:** `<ADD YOUR PUBLIC GITHUB REPO URL BEFORE SUBMITTING>`
+- **GitHub repository:** https://github.com/Kumud2004/take-home-this
 - **Live application:** `<ADD YOUR DEPLOYED RENDER/VERCEL URL BEFORE SUBMITTING>`
 
 ## Notes for the reviewer

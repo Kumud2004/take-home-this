@@ -21,7 +21,11 @@ export interface DatabaseClient extends DbExecutor {
 }
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const schemaPath = path.resolve(__dirname, 'schema.sql');
+const candidateSchemaPaths = [
+  path.resolve(__dirname, 'schema.sql'),
+  path.resolve(__dirname, '..', '..', 'src', 'db', 'schema.sql'),
+];
+const schemaPath = candidateSchemaPaths.find((p) => fs.existsSync(p)) ?? candidateSchemaPaths[0];
 
 export async function createDatabaseClient(options?: {
   databaseUrl?: string;

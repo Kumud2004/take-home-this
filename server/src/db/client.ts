@@ -81,10 +81,11 @@ export async function createDatabaseClient(options?: {
     };
   }
 
+  const defaultDataDir = path.resolve(__dirname, '..', '..', '..', 'data', 'pglite');
   const pgliteDir =
     options?.pgliteDir ??
     process.env.PGLITE_DIR ??
-    path.resolve(process.cwd(), '..', 'data', 'pglite');
+    defaultDataDir;
 
   if (pgliteDir !== 'memory://') {
     fs.mkdirSync(pgliteDir, { recursive: true });

@@ -27,74 +27,6 @@ export function createOpeningsRouter(db: DatabaseClient): Router {
       const status = req.query.status;
       const user = req.user!;
 
-      const conditions: string[] = [];
-      const params: unknown[] = [];
-      let idx = 1;
-
-      if (!includeArchived) {
-        conditions.push('jo.archived_at IS NULL');
-      }
-      if (status === 'open' || status === 'closed') {
-        conditions.push(`jo.status = $${idx++}`);
-        params.push(status);
-      }
-
-      if (user.role === 'interviewer') {
-        conditions.push(
-          `EXISTS (
-            SELECT 1 FROM applications a
-            JOIN application_interviewers ai ON ai.application_id = a.id
-            WHERE a.job_opening_id = jo.id AND ai.user_id = $${idx++}
-          )`
-        );
-        params.push(user.id);
-      }
-
-      const whereSql = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-      const appScopeJoin =
-        user.role === 'interviewer'
-          ? `JOIN application_interviewers ai_scope ON ai_scope.application_id = a.id AND ai_scope.user_id = $${idx++}`
-          : '';
-      if (user.role === 'interviewer') {
-        params.push(user.id);
-      }
-
-      const querySql = `
-        SELECT
-          jo.id,
-          jo.title,
-          jo.department,
-          jo.description,
-          jo.status,
-          jo.archived_at,
-          jo.created_by,
-          jo.created_at,
-          jo.updated_at,
-          COUNT(a.id)::int AS total_applications,
-          COUNT(a.id) FILTER (WHERE a.stage IN ('Applied', 'Screening', 'Interview', 'Offer'))::int AS active_applications,
-          COUNT(a.id) FILTER (WHERE a.stage = 'Applied')::int AS applied_count,
-          COUNT(a.id) FILTER (WHERE a.stage = 'Screening')::int AS screening_count,
-          COUNT(a.id) FILTER (WHERE a.stage = 'Interview')::int AS interview_count,
-          COUNT(a.id) FILTER (WHERE a.stage = 'Offer')::int AS offer_count,
-          COUNT(a.id) FILTER (WHERE a.stage = 'Hired')::int AS hired_count,
-          COUNT(a.id) FILTER (WHERE a.stage = 'Rejected')::int AS rejected_count
-        FROM job_openings jo
-        LEFT JOIN applications a ON a.job_opening_id = jo.id
-          ${user.role === 'interviewer' ? 'AND EXISTS (SELECT 1 FROM application_interviewers ai2 WHERE ai2.application_id = a.id AND ai2.user_id = $' + (idx - 1) + ')' : ''}
-        ${whereSql}
-        GROUP BY jo.id
-        ORDER BY (jo.archived_at IS NOT NULL) ASC, (jo.status = 'closed') ASC, jo.created_at DESC
-      `;
-
-      // Remove unused appScopeJoin param if not interpolated directly
-      const finalParams = user.role === 'interviewer' ? params.slice(0, idx - 1) : params;
-      if (user.role === 'interviewer') {
-        // Re-push user.id because we referenced $(idx - 1) in LEFT JOIN
-        // Actually simplify by referencing the same parameter index as EXISTS!
-      }
-      void appScopeJoin;
-      void finalParams;
-
       // Clean deterministic parameter indexing:
       const cleanParams: unknown[] = [];
       const cleanConds: string[] = [];
@@ -155,7 +87,6 @@ export function createOpeningsRouter(db: DatabaseClient): Router {
         `,
         cleanParams
       );
-      void querySql;
 
       res.json({ openings: result.rows });
     } catch (err) {
